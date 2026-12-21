@@ -1,7 +1,9 @@
+
 {
   "expo": {
     "name": "Localiza Brasil",
     "slug": "localiza-brasil",
+    "owner": "estevao-allwin",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -15,6 +17,11 @@
     },
     "plugins": [
       "expo-location"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1b5a3e01-2227-41c3-a75d-72fa44b1edb7"
+      }
+    }
   }
 }
