@@ -1,15 +1,15 @@
 module.exports = ({ config }) => ({
   ...config,
-  version: '2.0.0',
+  version: '2.0.2',
   icon: './assets/localiza-icon.png',
   android: {
     ...config.android,
-    versionCode: Math.max(Number(config.android?.versionCode || 1) + 1, 2),
+    versionCode: Math.max(Number(config.android?.versionCode || 1) + 1, 4),
     permissions: [...new Set([...(config.android?.permissions || []),
       'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'])],
     adaptiveIcon: {
       foregroundImage: './assets/localiza-adaptive.png',
-      backgroundColor: '#111820'
+      backgroundColor: '#000000'
     }
   },
   plugins: [

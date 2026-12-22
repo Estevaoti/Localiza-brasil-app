@@ -14,16 +14,16 @@ import * as SecureStore from 'expo-secure-store';
 import MapaInterativo from './MapaInterativo';
 import {
   IBGE, buscarJSON, coordenadasValidas, dadosParaSalvar, lerNumero,
-  municipioOficial, normalizar, requisicao, ufDoMunicipio
+  municipioOficial, normalizar, requisicao, ufDoMunicipio, linkSatelite
 } from './servicos';
 
 const Tab = createBottomTabNavigator();
 const Contexto = createContext(null);
 const useApp = () => useContext(Contexto);
 const C = {
-  bg: '#0c1014', card: '#151b22', text: '#f0f4f8', muted: '#a0aeba',
-  line: '#2a353f', blue: '#79c5fc', primary: '#246594',
-  danger: '#883b41', notice: '#f6c778'
+  bg: '#090909', card: '#161616', text: '#f5f5f5', muted: '#b0b0b0',
+  line: '#333333', accent: '#ffffff', primary: '#ffffff',
+  danger: '#833333', notice: '#f4cf8a'
 };
 
 const coord = d => `${Number(d.latitude).toFixed(6)}, ${Number(d.longitude).toFixed(6)}`;
@@ -64,21 +64,27 @@ function Botao({ label, icon, onPress, disabled, secundario, perigo }) {
       s.botao, secundario && s.secundario, perigo && s.perigo,
       disabled && s.inativo, pressed && s.pressionado
     ]}>
-    {icon && <Icon name={icon} size={20} color={secundario ? C.blue : C.text}/>}
-    <Text style={[s.botaoTexto, secundario && { color: C.blue }]}>{label}</Text>
+    {icon && <Icon name={icon} size={20} color={secundario || perigo ? C.text : C.bg}/>}
+    <Text style={[s.botaoTexto, (secundario || perigo) && { color: C.text }]}>{label}</Text>
   </Pressable>;
 }
 
 function Campo({ label, ...props }) {
   return <View style={s.campoWrap}>
     <Text style={s.label}>{label}</Text>
-    <TextInput {...props} placeholderTextColor="#8794a1" style={s.campo}/>
+    <TextInput {...props} placeholderTextColor="#929292" style={s.campo}/>
   </View>;
 }
 
 async function abrirMapa(d) {
   if (!d || !coordenadasValidas(d.latitude, d.longitude)) return Alert.alert('Detecte ou selecione uma localização.');
   try { await Linking.openURL(linkLocal(d)); } catch (e) { erroAlerta(e); }
+}
+
+// Abre o Google Maps fora do app, centralizado nas coordenadas e no modo satélite.
+async function abrirSatelite(d) {
+  try { await Linking.openURL(linkSatelite(d?.latitude, d?.longitude)); }
+  catch (e) { erroAlerta(e); }
 }
 
 // Copia informações de localização e um link clicável, sem compartilhar automaticamente.
@@ -97,7 +103,7 @@ function Informacoes({ dados, heading }) {
     ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(heading / 45) % 8];
   return <View style={s.card}>
     <View style={s.linha}>
-      <Icon name="map-marker-radius-outline" color={C.blue} size={29}/>
+      <Icon name="map-marker-radius-outline" color={C.accent} size={29}/>
       <View style={s.col}>
         <Text style={s.h2}>{dados.municipio || 'Localização detectada'}</Text>
         <Text style={s.sub}>{dados.estado || 'Estado não confirmado'}</Text>
@@ -119,7 +125,7 @@ function Informacoes({ dados, heading }) {
     </View>
     {Number.isFinite(dados.precisao) && <Text style={s.label}>Precisão estimada do GPS: {Math.round(dados.precisao)} m</Text>}
     {heading !== undefined && <View style={s.bussola}>
-      <Icon name="compass-outline" size={40} color={C.blue}
+      <Icon name="compass-outline" size={40} color={C.accent}
         style={{ transform: [{ rotate: (heading == null ? 0 : -heading) + 'deg' }] }}/>
       <View style={s.col}>
         <Text style={s.label}>Bússola digital</Text>
@@ -130,7 +136,7 @@ function Informacoes({ dados, heading }) {
 }
 
 function Inicio({ navigation }) {
-  const { dados, localizar, busy, mensagem, saved, salvar, saving, chaveMapa } = useApp();
+  const { dados, localizar, busy, mensagem, saved, salvar, saving } = useApp();
   const [heading, setHeading] = useState(null);
   const focada = useIsFocused();
   // Não mantém o sensor de bússola ligado fora desta aba.
@@ -152,13 +158,13 @@ function Inicio({ navigation }) {
     <View style={s.tituloLinha}>
       <View style={s.col}><Text style={s.titulo}>Sua localização</Text>
         <Text style={s.sub}>GPS e dados oficiais do IBGE</Text></View>
-      <Icon name="crosshairs-gps" color={C.blue} size={30}/>
+      <Icon name="crosshairs-gps" color={C.accent} size={30}/>
     </View>
-    {focada && <MapaInterativo chaveMapa={chaveMapa} ponto={dados}
-      onConfig={() => navigation.navigate('Configurações')} altura={300}/>}
+    {focada && <MapaInterativo ponto={dados}
+      onSatellite={() => abrirSatelite(dados)} altura={300}/>}
     <Botao label={busy ? 'Detectando localização...' : 'Detectar localização'}
       icon="crosshairs-gps" onPress={localizar} disabled={busy || saving}/>
-    {busy && <ActivityIndicator color={C.blue}/>}
+    {busy && <ActivityIndicator color={C.accent}/>}
     {!!mensagem && <Text style={s.aviso}>{mensagem}</Text>}
     {dados ? <>
       <Informacoes dados={dados} heading={heading}/>
@@ -262,7 +268,7 @@ function Registros({ navigation }) {
     <View style={s.tituloLinha}>
       <View style={s.col}><Text style={s.titulo}>Registros</Text><Text style={s.sub}>Localizações salvas no MongoDB</Text></View>
       <Pressable accessibilityLabel="Atualizar registros" onPress={carregar} disabled={loading} style={s.iconBtn}>
-        <Icon name="refresh" color={C.blue} size={25}/>
+        <Icon name="refresh" color={C.accent} size={25}/>
       </Pressable>
     </View>
     <Campo label="Pesquisar" placeholder="Município, UF, código ou coordenadas" value={busca} onChangeText={setBusca}/>
@@ -273,11 +279,11 @@ function Registros({ navigation }) {
     <Text style={s.label}>{filtrados.length} registro(s)</Text>
     <FlatList style={{ flex: 1 }} data={filtrados} keyExtractor={x => x._id}
       keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 20 }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={carregar} colors={[C.primary]} tintColor={C.blue}/>}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={carregar} colors={[C.bg]} tintColor={C.accent}/>}
       ListEmptyComponent={!loading && !erro ? <Text style={s.sub}>Nenhum registro encontrado.</Text> : null}
       renderItem={({ item }) => <View style={s.card}>
         <View style={s.linha}>
-          <Icon name="map-marker" size={25} color={C.blue}/>
+          <Icon name="map-marker" size={25} color={C.accent}/>
           <View style={s.col}><Text style={s.h2}>{item.municipio}</Text>
             <Text style={s.sub}>{item.estado} · IBGE {item.codigoIBGE}</Text></View>
         </View>
@@ -304,7 +310,7 @@ function Registros({ navigation }) {
               disabled={consultando || operando} onPress={() => validarEdicao(true)}/>
             <Botao secundario label="Consultar IBGE" icon="magnify"
               disabled={consultando || operando} onPress={() => validarEdicao()}/>
-            {consultando && <ActivityIndicator color={C.blue}/>}
+            {consultando && <ActivityIndicator color={C.accent}/>}
             {preview && <Informacoes dados={preview}/>}
             <Botao label={operando ? 'Salvando...' : 'Salvar alterações'} icon="check"
               disabled={!preview || operando || consultando} onPress={gravarEdicao}/>
@@ -317,7 +323,7 @@ function Registros({ navigation }) {
 }
 
 function Mapa({ navigation }) {
-  const { dados, mapaRegistro, setMapaRegistro, chaveMapa } = useApp();
+  const { dados, mapaRegistro, setMapaRegistro } = useApp();
   const ponto = mapaRegistro || dados;
   const focada = useIsFocused();
   const [detalhes, setDetalhes] = useState(null);
@@ -340,10 +346,10 @@ function Mapa({ navigation }) {
     <View style={s.tituloLinha}>
       <View style={s.col}><Text style={s.titulo}>Mapa</Text>
         <Text style={s.sub}>{mapaRegistro ? 'Registro selecionado' : 'Localização atual'}</Text></View>
-      <Icon name="layers-outline" color={C.blue} size={30}/>
+      <Icon name="layers-outline" color={C.accent} size={30}/>
     </View>
-    {focada && <MapaInterativo chaveMapa={chaveMapa} ponto={ponto} altura={410}
-      onConfig={() => navigation.navigate('Configurações')}/>}
+    {focada && <MapaInterativo ponto={ponto} altura={410}
+      onSatellite={() => abrirSatelite(ponto)}/>}
     {exibido ? <>
       <Informacoes dados={exibido}/>
       {mapaRegistro && <Botao secundario label={buscandoEndereco ? 'Consultando endereço...' : 'Consultar rua e bairro'}
@@ -357,17 +363,16 @@ function Mapa({ navigation }) {
 }
 
 function Configuracoes() {
-  const { chave, chaveMapa, salvarChaves, ready } = useApp();
+  const { chave, salvarChave, ready } = useApp();
   const [valor, setValor] = useState('');
-  const [mapa, setMapa] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  useEffect(() => { setValor(chave); setMapa(chaveMapa); }, [chave, chaveMapa, ready]);
+  useEffect(() => { setValor(chave); }, [chave, ready]);
 
   async function aplicar() {
     setOcupado(true);
     try {
-      await salvarChaves(valor.trim(), mapa.trim());
-      Alert.alert('Configuração salva', 'As chaves ficam no armazenamento seguro do aparelho.');
+      await salvarChave(valor.trim());
+      Alert.alert('Configuração salva', 'A chave fica no armazenamento seguro do aparelho.');
     } catch (e) { erroAlerta(e); }
     finally { setOcupado(false); }
   }
@@ -391,18 +396,10 @@ function Configuracoes() {
         autoCapitalize="none" autoCorrect={false} editable={!ocupado}/>
       <Botao secundario label="Verificar conexão" disabled={!valor.trim() || ocupado} onPress={verificar} icon="server-network"/>
     </View>
-    <View style={s.card}>
-      <Text style={s.h2}>Mapa satélite</Text>
-      <Text style={s.sub}>Use sua chave MapTiler do plano gratuito para este projeto acadêmico.</Text>
-      <Campo label="Chave MapTiler" value={mapa} onChangeText={setMapa} secureTextEntry
-        autoCapitalize="none" autoCorrect={false} editable={!ocupado}/>
-      <Botao secundario label="Criar chave de mapa" icon="open-in-new"
-        onPress={() => Linking.openURL('https://cloud.maptiler.com/').catch(erroAlerta)}/>
-    </View>
     <Botao label={ocupado ? 'Aguarde...' : 'Salvar configuração'} onPress={aplicar}
       disabled={!ready || ocupado} icon="content-save-outline"/>
     <View style={s.card}>
-      <Text style={s.h2}>Localiza Brasil 2.0</Text>
+      <Text style={s.h2}>Localiza Brasil 2.0.2</Text>
       <Text style={s.sub}>Estevão Enoque Israel de Melo Campelo</Text>
       <Text style={s.sub}>Análise e Desenvolvimento de Sistemas</Text>
       <Botao secundario label="Documentação do IBGE" icon="open-in-new"
@@ -422,7 +419,6 @@ function Cabecalho() {
 
 export default function App() {
   const [chave, setChave] = useState('');
-  const [chaveMapa, setChaveMapa] = useState('');
   const [ready, setReady] = useState(false);
   const [dados, setDados] = useState(null);
   const [mapaRegistro, setMapaRegistro] = useState(null);
@@ -437,21 +433,17 @@ export default function App() {
   // Não publica nenhuma chave no GitHub e não usa a URI do banco no aplicativo.
   useEffect(() => {
     let ativo = true;
-    Promise.all([
-      SecureStore.getItemAsync('localiza-api-key'),
-      SecureStore.getItemAsync('localiza-maptiler-key')
-    ]).then(([api, map]) => { if (ativo) { setChave(api || ''); setChaveMapa(map || ''); } })
-      .catch(() => { if (ativo) Alert.alert('Atenção', 'Não foi possível ler as chaves. Configure novamente.'); })
+    SecureStore.getItemAsync('localiza-api-key')
+      .then(api => { if (ativo) setChave(api || ''); })
+      .catch(() => { if (ativo) Alert.alert('Atenção', 'Não foi possível ler a chave. Configure novamente.'); })
       .finally(() => { if (ativo) setReady(true); });
     return () => { ativo = false; };
   }, []);
 
-  async function salvarChaves(api, map) {
-    const gravar = (k, v) => v ? SecureStore.setItemAsync(k, v) : SecureStore.deleteItemAsync(k);
-    await gravar('localiza-api-key', api);
+  async function salvarChave(api) {
+    if (api) await SecureStore.setItemAsync('localiza-api-key', api);
+    else await SecureStore.deleteItemAsync('localiza-api-key');
     setChave(api);
-    await gravar('localiza-maptiler-key', map);
-    setChaveMapa(map);
   }
 
   // O GPS entrega coordenadas. O aparelho identifica o endereço.
@@ -505,13 +497,13 @@ export default function App() {
   return <SafeAreaProvider>
     <StatusBar style="light"/>
     <Contexto.Provider value={{
-      chave, chaveMapa, ready, salvarChaves, dados, busy, mensagem, localizar, saved,
+      chave, ready, salvarChave, dados, busy, mensagem, localizar, saved,
       salvar, saving, mapaRegistro, setMapaRegistro, consultarPonto
     }}>
-      <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, primary: C.blue, card: C.card, text: C.text, border: C.line } }}>
+      <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, primary: C.accent, card: C.card, text: C.text, border: C.line } }}>
         <Tab.Navigator screenOptions={({ route }) => ({
           header: () => <Cabecalho/>,
-          tabBarActiveTintColor: C.blue, tabBarInactiveTintColor: C.muted,
+          tabBarActiveTintColor: C.accent, tabBarInactiveTintColor: C.muted,
           tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line },
           tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
           tabBarIcon: ({ color, size }) => <Icon name={icones[route.name]} color={color} size={size}/>
@@ -526,20 +518,20 @@ export default function App() {
   </SafeAreaProvider>;
 }
 
-// Estilos: superfícies escuras, contraste alto e azul para ações de navegação.
+// Estilos: preto profissional, cinza neutro, textos brancos e ações principais brancas.
 const s = StyleSheet.create({
   tela: { flex: 1, backgroundColor: C.bg },
   conteudo: { padding: 14, gap: 12, paddingBottom: 24 },
   listaTela: { padding: 14, gap: 12 },
-  header: { backgroundColor: '#111820', borderBottomWidth: 1, borderBottomColor: C.line },
-  headerLinha: { height: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 37, height: 37, borderRadius: 10 },
+  header: { backgroundColor: '#111111', borderBottomWidth: 1, borderBottomColor: C.line },
+  headerLinha: { height: 72, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 56, height: 56, borderRadius: 4 },
   headerTitulo: { color: C.text, fontSize: 21, fontWeight: '800', letterSpacing: -.5 },
   tituloLinha: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titulo: { fontSize: 25, fontWeight: '800', color: C.text, letterSpacing: -.6 },
   card: { backgroundColor: C.card, padding: 16, borderRadius: 15, borderWidth: 1, borderColor: C.line, gap: 12 },
   h2: { fontSize: 19, fontWeight: '700', color: C.text, letterSpacing: -.3 },
-  codigo: { fontSize: 24, fontWeight: '800', color: C.blue },
+  codigo: { fontSize: 24, fontWeight: '800', color: C.accent },
   label: { fontSize: 12, fontWeight: '600', color: C.muted },
   sub: { fontSize: 14, color: C.muted, lineHeight: 21 },
   valor: { color: C.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
@@ -549,14 +541,14 @@ const s = StyleSheet.create({
   bussola: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, borderTopWidth: 1, borderColor: C.line },
   aviso: { fontSize: 14, color: C.notice, lineHeight: 21 },
   botao: { backgroundColor: C.primary, minHeight: 50, borderRadius: 11, padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  botaoTexto: { color: C.text, fontWeight: '700', fontSize: 13, flexShrink: 1, textAlign: 'center' },
-  secundario: { backgroundColor: '#1d2730', borderWidth: 1, borderColor: '#344653' },
+  botaoTexto: { color: C.bg, fontWeight: '700', fontSize: 13, flexShrink: 1, textAlign: 'center' },
+  secundario: { backgroundColor: '#1b1b1b', borderWidth: 1, borderColor: '#383838' },
   perigo: { backgroundColor: C.danger },
   inativo: { opacity: .45 },
   pressionado: { opacity: .76 },
   iconBtn: { backgroundColor: C.card, padding: 10, borderRadius: 10, borderColor: C.line, borderWidth: 1 },
   campoWrap: { gap: 7 },
-  campo: { backgroundColor: '#10171d', borderColor: C.line, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: C.text, fontSize: 15 },
+  campo: { backgroundColor: '#101010', borderColor: C.line, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: C.text, fontSize: 15 },
   modalFundo: { flex: 1, backgroundColor: 'rgba(0,0,0,.7)', justifyContent: 'flex-end' },
   modal: { backgroundColor: C.card, maxHeight: '90%', borderTopLeftRadius: 20, borderTopRightRadius: 20 }
 });

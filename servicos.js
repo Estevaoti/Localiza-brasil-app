@@ -82,3 +82,10 @@ export async function requisicao(chave, rota, metodo = 'GET', corpo) {
     ...(corpo ? { body: JSON.stringify(corpo) } : {})
   });
 }
+
+// Google Maps URLs: abre o mapa externo em modo satélite, sem Maps SDK ou chave.
+export function linkSatelite(latitude, longitude) {
+  if (!coordenadasValidas(latitude, longitude)) throw new Error('Detecte ou selecione uma localização.');
+  return 'https://www.google.com/maps/@?api=1&map_action=map&center=' +
+    encodeURIComponent(latitude + ',' + longitude) + '&zoom=17&basemap=satellite';
+}

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import {
-  API, municipioOficial, dadosParaSalvar, coordenadasValidas, lerNumero, requisicao
+  API, municipioOficial, dadosParaSalvar, coordenadasValidas, lerNumero, requisicao, linkSatelite
 } from '../servicos.js';
 import { htmlDoMapa } from '../mapaHTML.js';
 
@@ -58,18 +59,53 @@ test('Monta POST, GET, PUT e DELETE corretamente, usando a chave só no cabeçal
   } finally { globalThis.fetch = original; }
 });
 
-test('HTML do mapa usa cartografia real, duas camadas, marcador quando há GPS e créditos', () => {
-  const html = htmlDoMapa('chave-teste', -8.0476, -34.877);
-  assert.match(html, /maps\/satellite-v4\/256/);
-  assert.match(html, /maps\/streets-v4\/256/);
-  assert.match(html, /const centro=\[-8\.0476,-34\.877\]/);
-  assert.match(html, /if\(true\)L\.circleMarker/);
-  assert.match(html, /resources\/logo\.svg/);
-  assert.match(html, /OpenStreetMap/);
-  assert.match(htmlDoMapa('x', undefined, undefined), /if\(false\)L\.circleMarker/);
-  const estranho = htmlDoMapa('</script><script>injetado', -8.04, -34.88);
-  assert.ok(!estranho.includes('</script><script>injetado'));
-  // Confere a sintaxe JS do código que roda dentro da WebView, sem acesso externo.
+test('Mapa interno usa OpenStreetMap, créditos, pontos e zoom sem chave de API', () => {
+  const html = htmlDoMapa(-8.0476, -34.877);
+  assert.ok(html.includes('https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
+  assert.ok(html.includes('const centro=[-8.0476,-34.877]'));
+  assert.ok(html.includes('if(true)L.circleMarker'));
+  assert.ok(html.includes('OpenStreetMap contributors'));
+  assert.ok(html.includes('www.openstreetmap.org/fixthemap'));
+  assert.ok(htmlDoMapa(undefined,undefined).includes('if(false)L.circleMarker'));
+  assert.ok(!html.includes('maptiler') && !html.includes('?key='));
   const codigo = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(codigo));
+
+  // Executa o JS do mapa contra um Leaflet simulado: confere montagem dos tiles,
+  // centralização, marcador e status visual sem depender de internet.
+  const calls = [];
+  const status = { style: {} }, center = {};
+  const mapa = {
+    setView: (coords, zoom) => { calls.push(['view', Array.from(coords), zoom]); return mapa; },
+    attributionControl: { setPrefix() {} }, invalidateSize() {}
+  };
+  const camada = { on(ev, cb) { calls.push(['event', ev]); this[ev] = cb; return this; },
+    addTo(m) { calls.push(['layer', m===mapa]); this.loading(); this.tileload(); return this; } };
+  const document = { getElementById(id) { return id==='status' ? status : center; }, addEventListener() {} };
+  const L = {
+    map() { return mapa; },
+    tileLayer(url,opts) { calls.push(['tiles',url,opts.attribution]); return camada; },
+    circleMarker(coords) { calls.push(['marker',Array.from(coords)]); return { addTo() {} }; }
+  };
+  vm.runInNewContext(codigo,{document,L,setTimeout:(cb)=>cb()});
+  assert.deepEqual(calls[0],['view',[-8.0476,-34.877],16]);
+  assert.equal(calls.find(c=>c[0]==='tiles')[1],'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+  assert.ok(calls.some(c=>c[0]==='marker'));
+  assert.equal(status.style.display,'none');
+  assert.equal(typeof center.onclick,'function');
+  center.onclick();
+  assert.deepEqual(calls.at(-1),['view',[-8.0476,-34.877],16]);
+});
+
+test('Satélite externo usa URL oficial com centro, zoom, basemap e sem chave', () => {
+  const u = new URL(linkSatelite(-8.0476,-34.877));
+  assert.equal(u.origin,'https://www.google.com');
+  assert.equal(u.pathname,'/maps/@');
+  assert.equal(u.searchParams.get('api'),'1');
+  assert.equal(u.searchParams.get('map_action'),'map');
+  assert.equal(u.searchParams.get('center'),'-8.0476,-34.877');
+  assert.equal(u.searchParams.get('zoom'),'17');
+  assert.equal(u.searchParams.get('basemap'),'satellite');
+  assert.equal(u.searchParams.has('key'),false);
+  assert.throws(()=>linkSatelite(undefined,-34.877));
 });

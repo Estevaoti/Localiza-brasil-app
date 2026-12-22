@@ -1,9 +1,8 @@
-# Localiza Brasil — Aplicativo mobile
+# Localiza Brasil — Aplicativo mobile 2.0.2
 
 **Aluno:** Estevão Enoque Israel de Melo Campelo  
-**Curso:** Análise e Desenvolvimento de Sistemas
-
-**Avaliação Final Individual**
+**Curso:** Análise e Desenvolvimento de Sistemas (ADS)  
+**Atividade:** Avaliação Final / Recuperação Individual
 
 ## 1. Objetivo
 
@@ -36,8 +35,8 @@ o código oficial. O IBGE não fornece o GPS, nem rua ou bairro.
 - React Navigation (Bottom Tabs).
 - Expo Location (GPS, geocodificação reversa e sensor de orientação).
 - Fetch API (requisições HTTP/HTTPS).
-- Expo Clipboard (cópia de localização) e Expo SecureStore (chaves locais).
-- React Native WebView, Leaflet 1.9.4 e MapTiler (cartografia e imagens satélite reais).
+- Expo Clipboard (cópia de localização) e Expo SecureStore (chave do backend local).
+- React Native WebView, Leaflet 1.9.4 e OpenStreetMap (mapa interno); Google Maps URLs (satélite externo).
 - Backend Node.js, Express, Mongoose, MongoDB Atlas e Render.
 
 ## 4. Telas e funcionalidades
@@ -46,12 +45,12 @@ o código oficial. O IBGE não fornece o GPS, nem rua ou bairro.
 |---|---|
 | Início | Detectar GPS, mostrar endereço e código IBGE, mapa interativo, bússola, salvar e copiar localização. |
 | Registros | Listar registros persistidos, buscar por município/UF/código/coordenadas, editar, excluir e ver no mapa. |
-| Mapa | Visualizar o GPS atual ou um registro, navegar, aproximar/afastar, alternar satélite/comum, copiar e abrir Google Maps. |
-| Configurações | Configurar chaves de acesso do backend e do MapTiler, verificar conexão e acessar documentação. |
+| Mapa | Visualizar o GPS atual ou um registro, navegar e aproximar/afastar no mapa comum, copiar e abrir o satélite no Google Maps externo. |
+| Configurações | Configurar a chave do backend, verificar conexão e acessar documentação. |
 
 A edição permite informar outras coordenadas ou capturar o GPS atual e reconfirmar
 o município e a UF no IBGE antes do PUT. A exclusão exige confirmação. A interface
-tem tema preto profissional e ícone original.
+tem tema preto profissional em preto, branco e cinza e a logo fornecida pelo aluno. Cores específicas de aviso e exclusão mantêm sua função semântica.
 
 A rua e o bairro são mostrados quando a geocodificação disponibiliza esses dados.
 O backend mantém os cinco campos previamente testados. Rua, número e bairro
@@ -88,16 +87,16 @@ localizações automaticamente ao MongoDB.
 
 ```text
 App.js                 telas, navegação, estado compartilhado e recursos GPS
-servicos.js            validação de dados, API REST e consulta IBGE
+servicos.js            validação de dados, API REST, IBGE e URL satélite
 MapaInterativo.js      componente de mapa dentro da WebView
-mapaHTML.js            configuração Leaflet, camadas reais e créditos
+mapaHTML.js            configuração Leaflet, tiles OpenStreetMap e créditos
 package.json           dependências Expo / React Native e scripts
 app.json               configuração Expo existente, mantida no repositório
 app.config.js          complementa o app.json com ícones e permissões
 eas.json               perfil preview de compilação Android (APK)
 assets/
-  localiza-icon.png    ícone original do aplicativo
-  localiza-adaptive.png ícone adaptativo Android
+  localiza-icon.png    logo enviada pelo aluno, em PNG
+  localiza-adaptive.png logo com margem de segurança para o Android
 tests/
   validacao.test.mjs   testes das regras e do contrato HTTP usando respostas simuladas
 README.md              documentação
@@ -134,24 +133,32 @@ não à prévia web do Expo Snack.
 6. Na aba Configurações, informe a API_KEY já cadastrada no Render. Ela não é
    a senha do MongoDB. Toque em Verificar conexão e salve a configuração.
 
-## 9. Mapa real
+## 9. Mapa real, sem cadastro ou chave
 
-O mapa é carregado em uma WebView com Leaflet. O MapTiler fornece imagens de
-satélite e o mapa convencional via requisições HTTPS. Crie uma conta gratuita
-para uso acadêmico em https://cloud.maptiler.com/, obtenha uma chave em API keys
-e informe-a na aba Configurações do app. Não é necessário mudar o backend,
-colocar a chave no GitHub, nem recompilar para substituir a chave.
+O mapa comum é carregado diretamente em uma WebView com Leaflet 1.9.4 e
+tiles públicos de OpenStreetMap, por HTTPS. A primeira visualização é o Brasil;
+quando o GPS fornece coordenadas (ou o usuário seleciona um registro), o mapa
+centraliza no ponto e exibe um marcador. É possível navegar, ampliar, diminuir
+e recentralizar o mapa.
 
-- Plano Free: uso não comercial, sujeito aos limites do serviço, sem cartão
-  segundo a página https://www.maptiler.com/cloud/pricing/.
-- Documentação: https://docs.maptiler.com/cloud/api/maps/.
-- O logo e os créditos exigidos permanecem visíveis.
-- O mapa precisa de internet e uma chave válida. Sem isso, o GPS, IBGE e CRUD
-  permanecem acessíveis, mas o mapa interno não exibe as imagens.
-- O botão Google Maps abre o aplicativo ou navegador externo e não exige
-  cadastro de chave do Google Maps no código.
-- Os pedidos de tiles permitem ao provedor do mapa inferir a área visualizada.
-  Nenhuma chave de acesso ao backend é enviada à WebView.
+- OpenStreetMap: https://www.openstreetmap.org/
+- Política de uso dos tiles: https://operations.osmfoundation.org/policies/tiles/
+- A atribuição OpenStreetMap contributors permanece visível, com link para
+  os créditos e para reportar problemas de cartografia.
+- Respeitamos os cabeçalhos de cache, identificamos o aplicativo no User-Agent
+  e não disponibilizamos download em massa ou modo offline.
+- A disponibilidade do serviço público é de melhor esforço; o mapa precisa
+  de internet. Os pedidos de tiles permitem ao provedor inferir a área vista.
+- O botão **Satélite externo** é habilitado após detectar ou escolher uma
+  localização. Ele abre Google Maps em modo satélite e centralizado naquele ponto,
+  pelo mecanismo oficial Maps URLs, sem integrar o SDK do Google Maps e sem chave.
+  O mapa satélite é apresentado no aplicativo Google Maps ou no navegador externo,
+  não no mapa interno. O controle de zoom pode variar conforme o dispositivo.
+- O botão Google Maps normal abre a busca pelas coordenadas com marcador.
+  Documentação: https://developers.google.com/maps/documentation/urls/get-started.
+- Não é necessário cadastro adicional de mapa; apenas a chave do backend
+  previamente configurada no Render continua necessária para o CRUD.
+  Ela não é repassada à WebView, ao OpenStreetMap ou ao Google Maps.
 
 ## 10. Fluxo de dados
 
@@ -161,13 +168,14 @@ flowchart LR
  IBGE[API de Localidades IBGE] -->|GET| APP
  APP -->|POST GET PUT DELETE| BACK[API Express no Render]
  BACK <--> DB[(MongoDB Atlas)]
- MAP[MapTiler via Leaflet] --> APP
+ MAP[OpenStreetMap via Leaflet] --> APP
+ APP -->|URL externa| GM[Google Maps satélite]
 ```
 
 ## 11. Segurança e limitações
 
 - Solicitação de autorização de GPS em primeiro plano; sem rastreamento em segundo plano.
-- API_KEY e chave MapTiler informadas no app, armazenadas com SecureStore,
+- API_KEY do backend informada no app, armazenada com SecureStore,
   sem incluir seu valor no código ou em prints/vídeos.
 - O backend usa uma chave compartilhada acadêmica; não há contas individuais.
   Apenas use dados próprios ou de teste. Quem possui a chave pode acessar os registros.
@@ -176,9 +184,9 @@ flowchart LR
   o cadastro ou a edição ficam bloqueados para evitar um código incorreto.
 - O Render gratuito pode demorar a responder após inatividade; aguarde e
   confira o histórico antes de repetir uma alteração que tenha dado timeout.
-- O mapa requer internet e está sujeito à qualidade e aos limites das imagens
-  disponibilizadas pelo MapTiler.
-- Sem WhatsApp, sem rastreamento contínuo e sem alteração do schema existente.
+- O mapa interno requer internet e está sujeito à disponibilidade dos servidores
+  públicos de OpenStreetMap. Satélite externo requer Google Maps ou navegador.
+- Sem WhatsApp, sem rastreamento contínuo e sem alteração do schema existente. A geolocalização é do próprio dispositivo, com autorização; o app não rastreia outras pessoas.
 
 ## 12. Testes
 
@@ -191,8 +199,8 @@ npm test
 Eles não substituem os testes com o servidor real nem os testes no aparelho.
 Para demonstração: autorize o GPS, confirme o município/código IBGE, cadastre
 uma localização de teste, consulte-a, pesquise, edite usando outras coordenadas
-ou GPS atual, confira o mapa, copie o link e exclua o registro de teste.
+ou GPS atual, confira o mapa comum e o botão Satélite externo, copie o link e exclua o registro de teste.
 
 ## 13. Autor
 
-Estevão Enoque Israel de Melo Campelo
+Estevão Enoque Israel de Melo Campelo — projeto acadêmico individual de ADS.
