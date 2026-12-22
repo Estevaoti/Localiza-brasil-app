@@ -1,8 +1,9 @@
-# Localiza Brasil — Aplicativo mobile 2.0
+# Localiza Brasil — Aplicativo mobile
 
 **Aluno:** Estevão Enoque Israel de Melo Campelo  
-**Curso:** Análise e Desenvolvimento de Sistemas (ADS)  
-**Atividade:** Avaliação Final / Recuperação Individual
+**Curso:** Análise e Desenvolvimento de Sistemas
+
+**Avaliação Final Individual**
 
 ## 1. Objetivo
 
@@ -194,4 +195,4 @@ ou GPS atual, confira o mapa, copie o link e exclua o registro de teste.
 
 ## 13. Autor
 
-Estevão Enoque Israel de Melo Campelo — projeto acadêmico individual de ADS.
+Estevão Enoque Israel de Melo Campelo
