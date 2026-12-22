@@ -1,6 +1,6 @@
-# Localiza Brasil 2.0.2
+# Localiza Brasil
 
-Meu nome é Estevão Enoque Israel de Melo Campelo, aluno de Análise e Desenvolvimento de Sistemas (ADS). Este é o meu projeto individual para a avaliação final/recuperação.
+Meu nome é Estevão Enoque Israel de Melo Campelo, aluno de Análise e Desenvolvimento de Sistemas. Este é o meu projeto individual para a avaliação final.
 
 ## Sobre o aplicativo
 
